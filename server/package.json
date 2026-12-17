@@ -1,0 +1,30 @@
+{
+  "name": "festival-server",
+  "version": "1.0.0",
+  "private": true,
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "seed:admin": "node scripts/seedAdmin.js",
+    "seed:demo-users": "node scripts/seedDemoUsers.js",
+    "test": "node --test --test-concurrency=1 tests/*.test.js",
+    "seed:submission": "node scripts/seedSubmission.js",
+    "reset:admin": "node scripts/resetAdmin.js",
+    "test:policy": "node --test tests/policy.test.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.2",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.21.2",
+    "express-rate-limit": "^7.5.0",
+    "helmet": "^8.0.0",
+    "jsonwebtoken": "^9.0.2",
+    "mongoose": "^9.13.6"
+  },
+  "devDependencies": {
+    "supertest": "^7.0.0"
+  }
+}
