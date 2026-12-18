@@ -11,7 +11,8 @@
     "test": "node --test --test-concurrency=1 tests/*.test.js",
     "seed:submission": "node scripts/seedSubmission.js",
     "reset:admin": "node scripts/resetAdmin.js",
-    "test:policy": "node --test tests/policy.test.js"
+    "test:policy": "node --test tests/policy.test.js",
+    "prepare:task2": "node scripts/prepareTask2.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.2",

@@ -1,24 +1,28 @@
-# Implementation and verification report
+# TechFest Task 2 implementation report
 
-## Scope
-Modules 2–6 have been implemented in the existing Module 1 MERN source; Module 7 testing and deployment preparation completed. The original authentication implementation and its 14 tests were preserved. The event mutation service adds a transaction fence so overlapping publications, calendar edits and manual clock advances cannot race. The judge identity route is retained as the auxiliary account screen in addition to the eleven named assignment views.
+The supplied latest Task 1 project was extended, retaining its Vercel configuration and all original role navigation, festival clock and policy constraints. No live database or existing account was modified by this work.
 
-The submission-data command was exercised against a disposable real MongoDB replica set, not the user's Atlas database. It created two dedicated organizer accounts and seven published events: 2 Upcoming, 3 Open, 2 Closed, both formats; festival dates locked; clock eight days before the first date. Events are only seeded into the user's database when they explicitly run the command with their private credentials.
+## Implementation coverage
 
-## Executed checks
-- `npm test` on Node 24 and MongoDB 7.0.16 replica set: **26 tests passed, 0 failed** (original 14 auth tests, 6 integration groups, 6 pure policy tests).
-- Concurrent publication test: two of three overlapping requests succeeded and the third was rejected.
-- Frontend production build: **passed**, 119 modules transformed.
-- `npm audit` executed on frontend and backend: both reported **0 vulnerabilities** at verification time.
-- Six real headless Chromium browser smoke-test groups passed using the built frontend served by Express and a disposable MongoDB replica set:
-  1. Seeded Home metrics and three deadline cards.
-  2. Catalog count, page two, combined filters, clear filters, and event detail navigation.
-  3. Admin login, locked calendar date, user role filtering, direct refresh and logout.
-  4. Organizer sign-in, create a draft, publish, verify Upcoming.
-  5. Participant public registration, login, open events, edit profile, admin route denial, logout redirect.
-  6. Mobile catalog at 390px, no horizontal overflow, usable hamburger navigation.
-- Home and mobile catalog screenshots were visually inspected.
-- Source archive contains no .env files, actual credentials, node_modules, Git history, or database data.
+| Requirement | Implementation |
+| --- | --- |
+| Entries, capacity, vacancies, queue and personal status | Public event metrics, Event Details request action, My Entries, Participant Dashboard |
+| Teams and invitations | Competition-specific exclusive membership, max 4 accepted, captain-only invite/revoke/submit, recipient-only response, transfer/leave, team histories, expiration |
+| Allowance and concurrency | Five confirmed entries per member across all events including closed; waiting consumes none; serialized MongoDB transactions and unique active indexes |
+| Queue priority and settlement | B/A/C, monotonic sequence per request, blocked claims retain priority, eligible claims ahead of new entrants, ascending code across open events |
+| Withdrawal and closure | Owner reason, recorded captain or entrant, idempotent repeat, global settlement, roster unlock, expiry at each crossed closing, retained confirmations |
+| Histories and notices | Original immutable entry roster/captain/ID, submitted/confirmed/ended timestamps, outcome history, per-recipient notices, persistent read counts |
+| Organizer visibility | Owner-only view, occupancy, vacancies, queue, sorted claims, statuses, all blockers and original rosters |
+| Delivery | HTTPS-ready existing Vercel config, private credential preflight, no credential files or Git metadata in archive |
 
-## Remaining external steps
-No real GitHub repository, Render account or live HTTPS deployment has been created by this workspace. No actual Atlas data was touched. Use your own current private server .env, rotate any exposed administrator password using reset:admin, run seed:submission, and follow the single-service deployment instructions in README.md. Verify production HTTPS, cookie behavior, fresh-browser access, and the exact main-branch commit before submitting. The included Render Blueprint is configuration, not an already deployed service.
+## Verification
+
+- 33 automated tests passed on Node 24 with a real disposable MongoDB 7 replica set: 26 Task 1 regression tests and seven Task 2 integration groups. The tests include concurrent duplicate requests, capacity, cross-event quota, both blockers, queue ordering, global settlement, forbidden role actions, invitation and roster locks, expiry and notification persistence.
+- Production client build passed (120 modules transformed).
+- Fresh submission seed and prepare:task2 both passed on a separate disposable replica-set database. Two open workshops and one open competition were verified, and re-running preflight safely reused the participant.
+- Headless Chromium browser smoke tests passed across seven groups using a real disposable MongoDB and the built React frontend: workshop submission/history, team creation/invite, mobile invitation acceptance and reload, team confirmation visible for members, mark notice read and reload, organizer inspection/withdrawal, and refreshed member outcome. Mobile at 390 pixels had no horizontal overflow; no page errors.
+- The Task 2 verification checklist includes additional manual checks for the actual deployed browser.
+
+## Pending external steps
+
+Upload/push this source to the private GitHub main branch and let the existing Vercel project deploy it. Production HTTPS cookies, Atlas connectivity and deployment commit still require verification with the user's own accounts. The submission preflight checks the open workshop/competition and dedicated participant. Do not advance the production clock past the needed registrations or expose test credentials in GitHub.

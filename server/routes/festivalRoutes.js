@@ -6,6 +6,7 @@ const Event = require('../models/Event');
 const p = require('../services/policy');
 const fs = require('../services/festivalService');
 const es = require('../services/eventService');
+const registration = require('../services/registrationService');
 const v = require('../utils/validators');
 const AppError = require('../utils/AppError');
 const env = require('../config/env');
@@ -32,16 +33,16 @@ router.get('/home', h(async(_req,res)=>{
   const f=await festival(), events=await Event.find({isPublished:true}).lean();
   result(res,f,{ publishedCount:events.length, deadlines:await views(p.deadlines(events,f?.clock),f?.clock) });
 }));
-router.get('/events', h(async(req,res)=>{
+router.get('/events', optionalAuth, h(async(req,res)=>{
   const f=await festival();
   const r=p.catalog(await Event.find({isPublished:true}).lean(),f?.clock,req.query);
-  result(res,f,{...r,events:await views(r.events,f?.clock)});
+  result(res,f,{...r,events:await registration.metrics(await views(r.events,f?.clock),req.user)});
 }));
 router.get('/events/:code', optionalAuth, h(async(req,res)=>{
   const f=await festival(), e=await Event.findOne({code:req.params.code}).lean();
   if (!e) p.fail('Event not found.',404);
   if (!e.isPublished && req.user?.role!=='administrator' && String(req.user?._id)!==String(e.organizer)) p.fail('You do not have permission to view this draft.',403);
-  result(res,f,{event:(await views([e],f?.clock))[0]});
+  result(res,f,{event:(await registration.metrics(await views([e],f?.clock),req.user))[0]});
 }));
 router.get('/organizer/dashboard', ...role('organizer'), h(async(req,res)=>{
   const f=await festival(), events=await Event.find({organizer:req.user._id}).lean();
@@ -50,7 +51,7 @@ router.get('/organizer/dashboard', ...role('organizer'), h(async(req,res)=>{
 router.get('/organizer/events', ...role('organizer'), h(async(req,res)=>{
   const f=await festival(), search=p.text(req.query.search).toLowerCase();
   const events=(await Event.find({organizer:req.user._id}).lean()).filter(e=>e.code.toLowerCase().includes(search)||e.title.toLowerCase().includes(search)).sort((a,b)=> a.code < b.code?1:-1);
-  result(res,f,{events:await views(events,f?.clock)});
+  result(res,f,{events:await registration.metrics(await views(events,f?.clock),req.user)});
 }));
 router.post('/organizer/events', ...role('organizer'), h(async(req,res)=>{
   res.status(201).json({event:await es.create(req.user._id,req.body || {}),message:'Event created as a draft.'});
@@ -65,7 +66,7 @@ for (const action of ['publish','unpublish']) {
 }
 router.get('/participant/dashboard', ...role('participant'), h(async(req,res)=>{
   const f=await festival(), events=(await Event.find({isPublished:true}).lean()).filter(e=>p.state(e,f?.clock)==='Open');
-  result(res,f,{user:req.user,events:await views(p.sortEvents(events,'closingAsc',f?.clock),f?.clock)});
+  result(res,f,{user:req.user,events:await registration.metrics(await views(p.sortEvents(events,'closingAsc',f?.clock),f?.clock),req.user)});
 }));
 router.get('/participant/profile', ...role('participant'), (req,res)=>res.json({user:req.user}));
 router.put('/participant/profile', ...role('participant'), h(async(req,res)=>{

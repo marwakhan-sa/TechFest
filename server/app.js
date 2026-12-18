@@ -32,6 +32,7 @@ app.use('/api', (req,res,next) => {
 
 app.get('/api/health', (_req, res) => res.json({ status: 'ok' }));
 app.use('/api/auth', require('./routes/authRoutes'));
+app.use('/api', require('./routes/registrationRoutes'));
 app.use('/api', require('./routes/festivalRoutes'));
 app.use('/api/admin', require('./routes/adminRoutes'));
 

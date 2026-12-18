@@ -6,9 +6,10 @@ import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { Result, Clock, Identity, EventGrid } from '../components/FestivalUI';
 import Field from '../components/Field';
+import {RegistrationSummary} from './Registration';
 export function ParticipantDashboard(){
   const r=useResource('/participant/dashboard');
-  return <section className="wrap page"><h1>Participant Dashboard</h1><Result resource={r}>{d=><><Clock festival={d.festival}/><div className="panel"><h2>Welcome, {d.user.name}</h2><Identity user={d.user} profile/><Link className="btn btn-secondary" to="/participant/profile">My Profile</Link></div><div className="heading-row section-heading"><h2>Open Events</h2><Link to="/events">Browse Events</Link></div><EventGrid events={d.events} empty="There are no open events at the current festival clock."/></>}</Result></section>;
+  return <section className="wrap page"><h1>Participant Dashboard</h1><Result resource={r}>{d=><><Clock festival={d.festival}/><div className="panel"><h2>Welcome, {d.user.name}</h2><Identity user={d.user} profile/><Link className="btn btn-secondary" to="/participant/profile">My Profile</Link></div><RegistrationSummary/><div className="heading-row section-heading"><h2>Open Events</h2><Link to="/events">Browse Events</Link></div><EventGrid events={d.events} empty="There are no open events at the current festival clock."/></>}</Result></section>;
 }
 function ProfileForm({user}){
   const [name,setName]=useState(user.name),[university,setUniversity]=useState(user.university),[busy,setBusy]=useState(false),[error,setError]=useState(null);

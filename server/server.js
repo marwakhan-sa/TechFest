@@ -7,6 +7,7 @@ connectDB()
     await require('./models/User').init();
     await require('./models/Session').init();
     await require('./models/Event').init();
+    await require('./models/Registration').init();
     await require('./services/festivalService').ensureFestival();
   })
   .then(() =>

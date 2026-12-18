@@ -12,6 +12,7 @@ import { OrganizerDashboard, ManageEvents } from './pages/Organizer';
 import AdminDashboard from './pages/AdminDashboard';
 import AdminUsers from './pages/AdminUsers';
 import NotFound from './pages/NotFound';
+import {MyEntries,MyTeams,Invitations,Notices,OrganizerEntries} from './pages/Registration';
 
 const only = (roles, el) => <ProtectedRoute roles={roles}>{el}</ProtectedRoute>;
 
@@ -33,9 +34,16 @@ export default function App() {
           <Route path="/participant/dashboard" element={only(['participant'], <ParticipantDashboard />)} />
           <Route path="/participant/profile" element={only(['participant'], <MyProfile />)} />
 
+          <Route path="/participant/entries" element={only(['participant'], <MyEntries />)} />
+          <Route path="/participant/teams" element={only(['participant'], <MyTeams />)} />
+          <Route path="/participant/invitations" element={only(['participant'], <Invitations />)} />
+          <Route path="/participant/notices" element={only(['participant'], <Notices />)} />
+
           {/* organizer */}
           <Route path="/organizer/dashboard" element={only(['organizer'], <OrganizerDashboard />)} />
           <Route path="/organizer/events" element={only(['organizer'], <ManageEvents />)} />
+
+          <Route path="/organizer/events/:code/entries" element={only(['organizer'], <OrganizerEntries />)} />
 
           {/* administrator */}
           <Route path="/admin/dashboard" element={only(['administrator'], <AdminDashboard />)} />

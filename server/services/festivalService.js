@@ -52,6 +52,7 @@ async function advance(value) {
     requireConfigured(f);
     const next = p.parseMinute(value,'Festival Clock');
     if (+next <= +f.clock) p.fail('Select a time strictly later than the current festival clock.');
+    await require("./registrationService").closeCrossed(f.clock,next,session);
     f.clock = next; await f.save({session}); return publicFestival(f);
   });
 }

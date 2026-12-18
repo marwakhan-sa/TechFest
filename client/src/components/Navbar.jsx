@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 
 const LINKS = {
-  participant: [['/participant/dashboard', 'Participant Dashboard'], ['/participant/profile', 'My Profile']],
+  participant: [['/participant/dashboard', 'Participant Dashboard'], ['/participant/profile', 'My Profile'], ['/participant/entries','My Entries'], ['/participant/teams','My Teams'], ['/participant/invitations','Invitations'], ['/participant/notices','Notices']],
   organizer: [['/organizer/dashboard', 'Organizer Dashboard'], ['/organizer/events', 'Manage Events']],
   administrator: [['/admin/dashboard', 'Admin Dashboard'], ['/admin/users', 'Users']],
   judge: [['/judge/dashboard', 'Judge Account']],
@@ -30,7 +30,7 @@ export default function Navbar() {
   ];
 
   return (
-    <header className="nav">
+    <header className={user?.role==='participant'?'nav participant-nav':'nav'}>
       <div className="nav-inner">
         <Link to="/" className="brand" aria-label="TechFest home">
           <span className="brand-mark" aria-hidden="true">T</span>TechFest

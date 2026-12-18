@@ -1,0 +1,15 @@
+const router=require('express').Router();
+const h=require('../utils/asyncHandler');
+const {authenticate,authorize}=require('../middleware/auth');
+const r=require('../services/registrationService');
+const part=[authenticate,authorize('participant')],org=[authenticate,authorize('organizer')];
+router.get('/participant/registration',...part,h(async(req,res)=>res.json(await r.participantData(req.user))));
+router.post('/participant/teams',...part,h(async(req,res)=>res.status(201).json(await r.formTeam(req.user,req.body?.eventCode,req.body?.name))));
+router.post('/participant/teams/:id/invitations',...part,h(async(req,res)=>res.status(201).json(await r.invite(req.user,req.params.id,req.body?.email))));
+for(const action of ['accept','decline','revoke'])router.patch('/participant/invitations/:id/'+action,...part,h(async(req,res)=>res.json(await r.resolveInvite(req.user,req.params.id,action))));
+for(const action of ['leave','transfer'])router.patch('/participant/teams/:id/'+action,...part,h(async(req,res)=>res.json(await r.changeTeam(req.user,req.params.id,action,req.body?.memberId))));
+router.post('/participant/events/:code/entries',...part,h(async(req,res)=>res.status(201).json(await r.submit(req.user,req.params.code,req.body?.teamId))));
+router.patch('/entries/:id/withdraw',authenticate,authorize('participant','organizer'),h(async(req,res)=>res.json(await r.withdraw(req.user,req.params.id,req.body?.reason))));
+router.patch('/participant/notices/:id/read',...part,h(async(req,res)=>res.json(await r.readNotice(req.user,req.params.id))));
+router.get('/organizer/events/:code/entries',...org,h(async(req,res)=>res.json(await r.organizerData(req.user,req.params.code))));
+module.exports=router;

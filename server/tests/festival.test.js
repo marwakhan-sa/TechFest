@@ -21,7 +21,7 @@ function make(agent,code,fields={}){return agent.post('/api/organizer/events').s
 function publish(agent,code){return agent.patch('/api/organizer/events/'+code+'/publish');}
 function edit(agent,code,body){return agent.put('/api/organizer/events/'+code).send(body);}
 function clock(value){return admin.patch('/api/admin/festival/clock').send({clock:value});}
-async function cleanup(){await Event.deleteMany({});await Festival.deleteMany({});await Session.deleteMany({});await User.deleteMany({});}
+async function cleanup(){for(const m of Object.values(require("../models/Registration")).filter(x=>x.modelName))await m.deleteMany({});await Event.deleteMany({});await Festival.deleteMany({});await Session.deleteMany({});await User.deleteMany({});}
 before(async()=>{
   await mongoose.connect(process.env.MONGODB_URI);
   if(mongoose.connection.name!=='festival_test'){await mongoose.disconnect();throw Error('Unsafe database: tests must use festival_test');}

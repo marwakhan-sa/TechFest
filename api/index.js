@@ -1,15 +1,18 @@
 const connectDB = require('../server/config/db');
 const app = require('../server/app');
-
-module.exports = async (req, res) => {
-  try {
-    await connectDB();
-    return app(req, res);
-  } catch (error) {
-    console.error('Database connection failed:', error.message);
-
-    return res.status(503).json({
-      message: 'Database connection unavailable.'
-    });
-  }
+let initialized;
+async function ready(){
+  await connectDB();
+  if(!initialized) initialized=(async()=>{
+    await require('../server/models/User').init();
+    await require('../server/models/Session').init();
+    await require('../server/models/Event').init();
+    await require('../server/models/Registration').init();
+    await require('../server/services/festivalService').ensureFestival();
+  })().catch(err=>{initialized=null;throw err;});
+  await initialized;
+}
+module.exports = async (req,res)=>{
+  try{await ready();return app(req,res);}
+  catch(error){console.error('Database connection failed:',error.message);return res.status(503).json({message:'Database connection unavailable.'});}
 };
