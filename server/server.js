@@ -8,7 +8,9 @@ connectDB()
     await require('./models/Session').init();
     await require('./models/Event').init();
     await require('./models/Registration').init();
+    await require('./models/Final').init();
     await require('./services/festivalService').ensureFestival();
+    await require('./services/financeService').backfill();
   })
   .then(() =>
     app.listen(env.port, () =>

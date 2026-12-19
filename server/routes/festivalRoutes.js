@@ -21,7 +21,7 @@ async function namesFor(events) {
 }
 async function views(events,clock) {
   const names=await namesFor(events);
-  return events.map(e=>es.serialize(e,clock,names));
+  return require('../services/programService').decorate(events.map(e=>es.serialize(e,clock,names)));
 }
 const result = (res, f, extra={}) => res.json({ festival:fs.publicFestival(f), ...extra });
 function optionalAuth(req,res,next) {
@@ -89,7 +89,7 @@ router.put('/admin/festival', ...role('administrator'), h(async(req,res)=>{
   res.json({festival:await fs.configure(req.body||{}),message:'Festival configuration saved.'});
 }));
 router.patch('/admin/festival/clock', ...role('administrator'), h(async(req,res)=>{
-  res.json({festival:await fs.advance(req.body?.clock),message:'Festival clock advanced.'});
+  res.json({festival:await fs.advance(req.body?.clock,req.user,req.body||{}),message:'Festival clock advanced.'});
 }));
 router.get('/admin/users', ...role('administrator'), h(async(req,res)=>{
   const search=p.text(req.query.search).toLowerCase(), role=p.text(req.query.role);

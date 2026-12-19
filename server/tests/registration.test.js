@@ -17,11 +17,11 @@ const form=(a,code,name=a+' team')=>ok(post(a,'/teams',{eventCode:code,name}),20
 const invite=(a,id,b)=>ok(post(a,'/teams/'+id+'/invitations',{email:b+'@test.pk'}),201);
 const respond=(a,id,verb)=>patch(a,'/invitations/'+id+'/'+verb);
 const inspect=async(code,owner='org1')=>ok(agents[owner].get('/api/organizer/events/'+code+'/entries'));
-async function cleanup(){for(const model of [Entry,Team,Invitation,Notice,User,Event,Festival,Session])await model.deleteMany({});}
+async function cleanup(){for(const m of Object.values(require("../models/Final").models))await m.deleteMany({});for(const model of [Entry,Team,Invitation,Notice,User,Event,Festival,Session])await model.deleteMany({});}
 before(async()=>{
  await mongoose.connect(process.env.MONGODB_URI);
  if(mongoose.connection.name!=='festival_test'){await mongoose.disconnect();throw Error('Unsafe database: tests must use festival_test');}
- await Promise.all([User.init(),Event.init(),Festival.init(),Session.init(),init()]);await cleanup();await fs.ensureFestival();
+ await Promise.all([User.init(),Event.init(),Festival.init(),Session.init(),init()]);await require("../models/Final").init();await cleanup();await fs.ensureFestival();
  const hash=await bcrypt.hash(pass,4);
  for(const [name,role,division] of [['admin','administrator'],['org1','organizer'],['org2','organizer'],['org3','organizer'],['judge','judge'],['a','participant','A'],['b','participant','B'],['b2','participant','B'],['c','participant','C'],['c2','participant','C'],['x','participant','A'],['y','participant','A'],['z','participant','C'],['q','participant','B'],['r','participant','C'],['s','participant','A'],['t','participant','B'],['v','participant','C'],['w','participant','C']]){
    users[name]=await User.create({name,email:name+'@test.pk',password:hash,role,...(division&&{academicDivision:division,university:'Test'})});

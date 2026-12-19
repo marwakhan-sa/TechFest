@@ -1,15 +1,17 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import useResource from '../hooks/useResource';
+import {operation} from '../services/operation';
+import {useAuth} from '../context/AuthContext';
 import api,{parseError} from '../services/api';
 import { useToast } from '../context/ToastContext';
 import { Result, Clock, Stats, EventGrid, formatDate } from '../components/FestivalUI';
 import Field from '../components/Field';
 function FestivalSettings({festival:f,reload}){
   const [title,setTitle]=useState(f.title||''),[firstDate,setDate]=useState(f.firstDate||''),[initial,setInitial]=useState(f.clock||''),[next,setNext]=useState(f.clock||''),[busy,setBusy]=useState(false),[error,setError]=useState('');
-  const toast=useToast();
+  const toast=useToast(),{user}=useAuth();
   async function submit(e,advance){e.preventDefault();setBusy(true);setError('');try{
-    const r=advance?await api.patch('/admin/festival/clock',{clock:next}):await api.put('/admin/festival',{title,firstDate,...(!f.configured&&{clock:initial})});
+    const r=advance?await operation('patch','/admin/festival/clock',{clock:next},user?.id):await api.put('/admin/festival',{title,firstDate,...(!f.configured&&{clock:initial})});
     toast.success(r.data.message);reload();
   }catch(err){setError(parseError(err).message);}finally{setBusy(false);}}
   return <>{error&&<p className="notice notice-error" role="alert">{error}</p>}
@@ -31,7 +33,7 @@ function FestivalSettings({festival:f,reload}){
 }
 export default function AdminDashboard(){
   const r=useResource('/admin/dashboard');
-  return <section className="wrap page"><div className="heading-row"><h1>Admin Dashboard</h1><Link className="btn btn-secondary" to="/admin/users">Users</Link></div><Result resource={r}>{d=><>
+  return <section className="wrap page"><div className="heading-row"><h1>Admin Dashboard</h1><div className="actions"><Link className="btn btn-secondary" to="/admin/users">Users</Link><Link className="btn btn-primary" to="/admin/operations">Festival Operations</Link></div></div><Result resource={r}>{d=><>
     <Clock festival={d.festival}/>
     <FestivalSettings key={JSON.stringify(d.festival)} festival={d.festival} reload={r.reload}/>
     <h2 className="section-heading">Accounts by role</h2><Stats values={d.users}/>

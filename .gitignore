@@ -7,3 +7,12 @@ build/
 *.log
 .DS_Store
 .vercel
+
+# Private assessment access and database exports
+private-access*
+assessment-access*
+credentials*
+*.pem
+*.key
+*.bson
+*.archive

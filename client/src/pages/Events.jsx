@@ -11,7 +11,7 @@ export default function Events(){
     <div className="panel filters">
       <Field label="Search by title" id="search"><input id="search" type="search" value={params.get('search')||''} onChange={e=>change('search',e.target.value)} placeholder="Search events"/></Field>
       <Field label="Format" id="format"><select id="format" value={params.get('format')||''} onChange={e=>change('format',e.target.value)}><option value="">All formats</option><option>Workshop</option><option>Competition</option></select></Field>
-      <Field label="State" id="state"><select id="state" value={params.get('state')||''} onChange={e=>change('state',e.target.value)}><option value="">All states</option>{['Upcoming','Open','Closed'].map(s=><option key={s}>{s}</option>)}</select></Field>
+      <Field label="State" id="state"><select id="state" value={params.get('state')||''} onChange={e=>change('state',e.target.value)}><option value="">All states</option>{['Upcoming','Open','Closed','Canceled'].map(s=><option key={s}>{s}</option>)}</select></Field>
       <Field label="Sort" id="sort"><select id="sort" value={params.get('sort')||''} onChange={e=>change('sort',e.target.value)}><option value="">Default</option><option value="feeAsc">Fee: low to high</option><option value="feeDesc">Fee: high to low</option><option value="closingAsc">Closing: earliest first</option><option value="closingDesc">Closing: latest first</option></select></Field>
       <button className="btn btn-secondary" onClick={()=>setParams({})}>Clear Filters</button>
     </div>

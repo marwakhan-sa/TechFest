@@ -1,6 +1,6 @@
 const AppError = require('../utils/AppError');
 const PKT_OFFSET = 5 * 60 * 60 * 1000;
-const STATES = ['Upcoming', 'Open', 'Closed'];
+const STATES = ['Upcoming', 'Open', 'Closed', 'Canceled'];
 const FORMATS = ['Workshop', 'Competition'];
 const fail = (message, status = 400) => { throw new AppError(status, message); };
 const text = (value) => typeof value === 'string' ? value.trim() : '';
@@ -43,13 +43,14 @@ function eventInput(body, firstDate) {
 }
 function state(e, clock) {
   if (!e.isPublished) return 'Draft';
+  if (e.canceledAt) return 'Canceled';
   if (+clock < +e.openingTime) return 'Upcoming';
   return +clock < +e.closingTime ? 'Open' : 'Closed';
 }
 function checkOverlap(events) {
   const boundaries = [];
   for (const e of events) {
-    if (!e.isPublished || e.format !== 'Workshop') continue;
+    if (!e.isPublished || e.canceledAt || e.format !== 'Workshop') continue;
     boundaries.push([+e.openingTime, 1], [+e.closingTime, -1]);
   }
   boundaries.sort((a,b) => a[0]-b[0] || a[1]-b[1]); // close before open
@@ -85,11 +86,11 @@ function catalog(events, clock, query = {}) {
   return { events: sorted.slice((page-1)*6,page*6), total, pages, page };
 }
 function deadlines(events, clock) {
-  return events.filter(e=>e.isPublished && +e.closingTime > +clock).sort((a,b)=>closing(a,b)||tie(a,b)).slice(0,3);
+  return events.filter(e=>e.isPublished && !e.canceledAt && +e.closingTime > +clock).sort((a,b)=>closing(a,b)||tie(a,b)).slice(0,3);
 }
 function counts(events, clock) {
   const totals = { Draft: 0, Upcoming: 0, Open: 0, Closed: 0 };
-  for (const e of events) totals[state(e,clock)]++;
+  for (const e of events) totals[state(e,clock)] = (totals[state(e,clock)] || 0) + 1;
   return totals;
 }
 module.exports = { dateOnly, parseMinute, minuteString, days, configured, validateWindow, eventInput, state, checkOverlap, catalog, deadlines, counts, sortEvents, text, fail };

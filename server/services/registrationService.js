@@ -1,6 +1,7 @@
 const {Team,Invitation,Entry,Notice} = require('../models/Registration');
 const User=require('../models/User'), Event=require('../models/Event');
 const fsvc=require('./festivalService'), p=require('./policy');
+const finance=()=>require('./financeService'),program=()=>require('./programService'),common=()=>require('./finalCommon');
 const ACTIVE=['Confirmed','Waiting'], LIMIT=5, divisionRank={B:0,A:1,C:2};
 const sid=x=>String(x?._id||x);
 const asc=(a,b)=>a===b?0:a<b?-1:1;
@@ -47,8 +48,8 @@ async function expireInvites(query,reason,at,s){
     await notices([i.sender,i.recipient],'Invitation expired',i,at,s,reason);
   }
 }
-async function formTeam(u,code,name){
-  return fsvc.policyWrite(async(f,s)=>{
+async function formTeam(u,code,name,body={}){
+  return common().mutate(u,'Form team',code,body,async(f,s)=>{
     await eventOpen(code,f,s,'Competition');
     name=p.text(name);if(!name||name.length>100)p.fail('Enter a team name (1–100 characters).');
     if(await one(Team,{eventCode:code,members:sid(u)},s))p.fail('You already belong to a team for this competition.',409);
@@ -57,8 +58,8 @@ async function formTeam(u,code,name){
     return {id:t._id,message:'Team created.'};
   });
 }
-async function invite(u,id,email){
-  return fsvc.policyWrite(async(f,s)=>{
+async function invite(u,id,email,body={}){
+  return common().mutate(u,'Invite teammate',id,body,async(f,s)=>{
     const t=await teamFor(id,f,s);captain(t,u);unlocked(t);
     const target=await one(User,{email:p.text(email).toLowerCase(),role:'participant'},s);
     if(!target)p.fail('No registered participant with that email.',404);
@@ -70,8 +71,8 @@ async function invite(u,id,email){
     return {id:i._id,message:'Invitation sent.'};
   });
 }
-async function resolveInvite(u,id,action){
-  return fsvc.policyWrite(async(f,s)=>{
+async function resolveInvite(u,id,action,body={}){
+  return common().mutate(u,'Resolve invitation'+' '+action,id,body,async(f,s)=>{
     const i=await one(Invitation,{_id:id},s);if(!i)p.fail('Invitation not found.',404);
     const t=await one(Team,{_id:i.teamId},s);if(!t)p.fail('Team not found.',404);
     if(action==='revoke')captain(t,u);else if(i.recipient!==sid(u))p.fail('Only the invitee may respond.',403);
@@ -88,8 +89,8 @@ async function resolveInvite(u,id,action){
     return {message:'Invitation '+i.status.toLowerCase()+'.'};
   });
 }
-async function changeTeam(u,id,action,target){
-  return fsvc.policyWrite(async(f,s)=>{
+async function changeTeam(u,id,action,target,body={}){
+  return common().mutate(u,'Change team membership'+' '+action,id,body,async(f,s)=>{
     const t=await teamFor(id,f,s);memberOf(t,u);unlocked(t);
     if(action==='leave'){
       if(t.captain===sid(u))p.fail('Transfer captaincy to another accepted member before leaving.',409);
@@ -113,22 +114,25 @@ function bump(e,counts){for(const id of e.memberIds)counts.set(id,(counts.get(id
 async function unlockEntry(e,s){if(e.teamId)await Team.updateOne({_id:e.teamId,activeEntry:e._id},{$set:{activeEntry:null}},{session:s});}
 async function settle(f,s){
   const counts=await allowance(s);
-  const events=(await find(Event,{isPublished:true,openingTime:{$lte:f.clock},closingTime:{$gt:f.clock}},s)).sort((a,b)=>asc(a.code,b.code));
+  const events=(await find(Event,{isPublished:true,canceledAt:null,openingTime:{$lte:f.clock},closingTime:{$gt:f.clock}},s)).sort((a,b)=>asc(a.code,b.code));
   for(const event of events){
     const occupied=await Entry.countDocuments({eventCode:event.code,status:'Confirmed'}).session(s);
     let vacancies=event.capacity-occupied;if(vacancies<=0)continue;
     const queue=(await find(Entry,{eventCode:event.code,status:'Waiting'},s)).sort(claimOrder);
     for(const e of queue){
       if(!vacancies)break;
-      if(blockers(e,counts).length)continue;
+      if(blockers(e,counts).length||(await program().blocks(event.code,e.memberIds,s)).length)continue;
+      const old=entryView(e);
       e.status='Confirmed';e.confirmedAt=f.clock;await e.save({session:s});
+      await finance().ensureInvoice(e,event,f,s);
+      await common().audit(e.eventCode,'Waiting claim promoted',null,f.clock,old,entryView(e),s);
       bump(e,counts);vacancies--;
       await notices(e.memberIds,'Promoted to confirmed',e,f.clock,s);
     }
   }
 }
-async function submit(u,code,teamId){
-  return fsvc.policyWrite(async(f,s)=>{
+async function submit(u,code,teamId,body={}){
+  return common().mutate(u,'Submit entry',code,body,async(f,s)=>{
     const event=await eventOpen(code,f,s);let team=null,ids=[sid(u)];
     if(event.format==='Competition'){
       if(typeof teamId!=='string')p.fail('Select your team.');
@@ -143,14 +147,17 @@ async function submit(u,code,teamId){
     const occupied=await Entry.countDocuments({eventCode:code,status:'Confirmed'}).session(s);
     const counts=await allowance(s),full=occupied>=event.capacity;
     if(!full && blockers({memberIds:ids},counts).length)p.fail('A place is available, but the confirmed-entry limit of five has been reached by: '+roster.filter(x=>(counts.get(x.userId)||0)>=LIMIT).map(x=>x.name).join(', ')+'.',409);
+    if(!full){const conflicts=await program().blocks(code,ids,s);if(conflicts.length)p.fail('Schedule conflict: '+conflicts.map(x=>roster.find(m=>m.userId===x.userId)?.name+' ('+x.eventCodes.join(', ')+')').join('; '),409);}
     const e=await create(Entry,{eventCode:code,teamId:team?._id,teamName:team?.name,captain:sid(u),roster,memberIds:ids,division:people[sid(u)].division,sequence:f.policyVersion,submittedAt:f.clock,confirmedAt:full?null:f.clock,status:full?'Waiting':'Confirmed'},s);
     if(team){team.activeEntry=e._id;await team.save({session:s});await expireInvites({teamId:team._id},'Team roster locked by entry',f.clock,s);}
+    if(!full)await finance().ensureInvoice(e,event,f,s);
+    await common().audit(code,full?'Waiting claim created':'Entry confirmed',u,f.clock,null,entryView(e),s);
     await notices(ids,full?'Placed on waiting list':'Entry confirmed',e,f.clock,s);
     return {entry:entryView(e),message:full?'Placed on waiting list.':'Entry confirmed.'};
   });
 }
-async function withdraw(u,id,reason){
-  return fsvc.policyWrite(async(f,s)=>{
+async function withdraw(u,id,reason,body={}){
+  return common().mutate(u,'Withdraw entry',id,body,async(f,s)=>{
     const e=await one(Entry,{_id:id},s);if(!e)p.fail('Entry not found.',404);
     const event=await one(Event,{code:e.eventCode},s);
     const owner=u.role==='organizer'&&sid(event.organizer)===sid(u);
@@ -161,7 +168,10 @@ async function withdraw(u,id,reason){
     reason=p.text(reason);
     if(owner&&!reason)p.fail('A withdrawal reason is required for organizers.');
     if(reason.length>500)p.fail('Withdrawal reason must be at most 500 characters.');
+    const old=entryView(e);
+    await finance().voidInvoice(e,event,f,s,owner?'owner':'voluntary',u);
     e.status='Withdrawn';e.reason=reason;e.resolvedAt=f.clock;await e.save({session:s});
+    await common().audit(e.eventCode,'Entry withdrawn',u,f.clock,old,entryView(e),s);
     await unlockEntry(e,s);await notices(e.memberIds,'Entry withdrawn',e,f.clock,s,reason);
     await settle(f,s);
     return {message:'Entry withdrawn. Eligible waiting claims have been settled.'};
@@ -169,13 +179,14 @@ async function withdraw(u,id,reason){
 }
 // Called inside the same clock transaction, before publishing the new clock.
 async function closeCrossed(oldClock,next,s){
-  const events=(await find(Event,{isPublished:true,closingTime:{$gt:oldClock,$lte:next}},s))
+  const events=(await find(Event,{isPublished:true,canceledAt:null,closingTime:{$gt:oldClock,$lte:next}},s))
     .sort((a,b)=>+a.closingTime-+b.closingTime||asc(a.code,b.code));
   for(const event of events){
     const at=event.closingTime;
     await expireInvites({eventCode:event.code},'Registration closed',at,s);
     for(const e of await find(Entry,{eventCode:event.code,status:'Waiting'},s)){
-      e.status='Expired';e.resolvedAt=at;e.reason='Registration closed';await e.save({session:s});
+      const old=entryView(e);e.status='Expired';e.resolvedAt=at;e.reason='Registration closed';await e.save({session:s});
+      await common().audit(e.eventCode,'Waiting entry expired',null,at,old,entryView(e),s);
       await unlockEntry(e,s);await notices(e.memberIds,'Waiting entry expired',e,at,s,e.reason);
     }
   }
@@ -185,12 +196,12 @@ async function metrics(events,user){
   const entries=await find(Entry,{eventCode:{$in:codes},status:{$in:ACTIVE}});
   const uid=user?.role==='participant'?sid(user):null;
   const history=uid?await find(Entry,{eventCode:{$in:codes},memberIds:uid}):[];
-  return events.map(e=>{
+  return program().decorate(events.map(e=>{
     const list=entries.filter(x=>x.eventCode===e.code),occupied=list.filter(x=>x.status==='Confirmed').length;
     const mine=uid&&history.filter(x=>x.eventCode===e.code).sort((a,b)=>b.sequence-a.sequence);
     const own=mine&&(mine.find(x=>ACTIVE.includes(x.status))||mine[0]);
-    return {...e,occupancy:occupied,vacancies:e.capacity-occupied,queueSize:list.filter(x=>x.status==='Waiting').length,...(uid?{myStatus:own?.status||'Not entered',myEntryId:own?._id}: {})};
-  });
+    return {...e,occupancy:occupied,vacancies:e.state==='Canceled'?0:e.capacity-occupied,queueSize:list.filter(x=>x.status==='Waiting').length,...(uid?{myStatus:own?.status||'Not entered',myEntryId:own?._id}: {})};
+  }));
 }
 async function participantData(u){
   const id=sid(u),f=await fsvc.getFestival();
@@ -212,8 +223,8 @@ async function participantData(u){
     invitations:visibleInvites.map(i=>({...inviteView(i,people),direction:i.recipient===id?'Received':i.sender===id?'Sent':'Team'})).sort((a,b)=>String(b.submittedAt).localeCompare(String(a.submittedAt))),
     notices:ns.map(n=>({...n.toObject(),id:n._id,at:time(n.at),readAt:time(n.readAt)})),unread:ns.filter(n=>!n.readAt).length};
 }
-async function readNotice(u,id){
-  return fsvc.policyWrite(async(f,s)=>{
+async function readNotice(u,id,body={}){
+  return common().mutate(u,'Read notice',id,body,async(f,s)=>{
     const n=await one(Notice,{_id:id,recipient:sid(u)},s);if(!n)p.fail('Notice not found.',404);
     if(!n.readAt){n.readAt=f.clock;await n.save({session:s});}return {message:'Notice marked as read.'};
   });
@@ -226,7 +237,7 @@ async function organizerData(u,code){
   const queue=all.filter(e=>e.status==='Waiting').sort(claimOrder);
   const sorted=[...queue,...all.filter(e=>e.status!=='Waiting').sort((a,b)=>a.sequence-b.sequence)];
   const [view]=await metrics([require('./eventService').serialize(event,f?.clock)]);
-  return {festival:fsvc.publicFestival(f),event:view,entries:sorted.map(e=>({...entryView(e),position:e.status==='Waiting'?queue.findIndex(x=>x._id===e._id)+1:null,
-    blockingMembers:e.status==='Waiting'?e.roster.filter(m=>blockers(e,counts).includes(m.userId)).map(m=>({...m.toObject(),confirmed:counts.get(m.userId)})):[]}))};
+  const rows=[];for(const e of sorted){const conflicts=e.status==='Waiting'?await program().blocks(code,e.memberIds):[];const limited=blockers(e,counts);rows.push({...entryView(e),position:e.status==='Waiting'?queue.findIndex(x=>x._id===e._id)+1:null,blockingMembers:e.status==='Waiting'?e.roster.filter(m=>limited.includes(m.userId)||conflicts.some(x=>x.userId===m.userId)).map(m=>({...m.toObject(),confirmed:counts.get(m.userId)||0,limitReached:limited.includes(m.userId),conflictingEvents:conflicts.find(x=>x.userId===m.userId)?.eventCodes||[]})):[]});}
+  return {festival:fsvc.publicFestival(f),event:view,entries:rows};
 }
-module.exports={formTeam,invite,resolveInvite,changeTeam,submit,withdraw,closeCrossed,metrics,participantData,readNotice,organizerData,claimOrder};
+module.exports={formTeam,invite,resolveInvite,changeTeam,submit,withdraw,closeCrossed,metrics,participantData,readNotice,organizerData,claimOrder,notices,expireInvites,unlockEntry,settle,entryView};

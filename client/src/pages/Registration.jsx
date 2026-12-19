@@ -1,6 +1,7 @@
 import {useState} from 'react';
 import {Link,useParams} from 'react-router-dom';
 import useResource from '../hooks/useResource';
+import {operation} from '../services/operation';
 import api,{parseError} from '../services/api';
 import {useAuth} from '../context/AuthContext';
 import {useToast} from '../context/ToastContext';
@@ -13,11 +14,11 @@ const linkEvent=code=>'/events/'+encodeURIComponent(code);
 const displayTime=t=>t?formatTime(t):'—';
 function useAction(reload){
   const [busy,setBusy]=useState(false),[error,setError]=useState('');
-  const toast=useToast();
+  const toast=useToast(),{user}=useAuth();
   async function run(method,url,body={}){
     if(busy)return false;
     setBusy(true);setError('');
-    try{const r=await api[method](url,body);toast.success(r.data.message);reload();return true;}
+    try{const r=await operation(method,url,body,user?.id);toast.success(r.data.message);reload();return true;}
     catch(e){setError(parseError(e).message);return false;}
     finally{setBusy(false);}
   }
@@ -27,7 +28,7 @@ function ErrorLine({action}){return action.error?<p role="alert" className="noti
 function Status({status}){return <span className={'badge entry-'+String(status).toLowerCase().replaceAll(' ','-')}>{status}</span>}
 export function RegistrationSummary(){
   const r=useResource(endpoint);
-  return <Result resource={r}>{d=><><Stats values={{'Confirmed entries':d.confirmed,'Remaining allowance':d.remaining,'Waiting entries':d.entries.filter(e=>e.status==='Waiting').length,'Unread notices':d.unread}}/><div className="actions section-heading"><Link className="btn btn-primary" to="/participant/entries">My Entries</Link><Link className="btn btn-secondary" to="/participant/teams">My Teams</Link><Link className="btn btn-secondary" to="/participant/invitations">Invitations</Link><Link className="btn btn-secondary" to="/participant/notices">Notices ({d.unread})</Link></div></>}</Result>;
+  return <Result resource={r}>{d=><><Stats values={{'Confirmed entries':d.confirmed,'Remaining allowance':d.remaining,'Waiting entries':d.entries.filter(e=>e.status==='Waiting').length,'Unread notices':d.unread}}/><div className="actions section-heading"><Link className="btn btn-primary" to="/participant/entries">My Entries</Link><Link className="btn btn-secondary" to="/participant/teams">My Teams</Link><Link className="btn btn-secondary" to="/participant/invitations">Invitations</Link><Link className="btn btn-secondary" to="/participant/notices">Notices ({d.unread})</Link><Link className="btn btn-secondary" to="/participant/schedule">My Schedule</Link><Link className="btn btn-secondary" to="/participant/statements">My Statements</Link><Link className="btn btn-secondary" to="/participant/results">My Results</Link></div></>}</Result>;
 }
 export function EventRegistration({event,reload}){
   const {user}=useAuth();
@@ -72,7 +73,7 @@ function EntryRecord({entry:e,action,organizer=false}){
     <h3>{e.teamName||'Individual workshop entry'}</h3>
     <dl className="identity"><div><dt>Entry ID</dt><dd>{e.id}</dd></div><div><dt>Submitted</dt><dd>{displayTime(e.submittedAt)}</dd></div><div><dt>Confirmed</dt><dd>{displayTime(e.confirmedAt)}</dd></div><div><dt>Division</dt><dd>{e.division}</dd></div>{e.position!=null&&<div><dt>Queue position</dt><dd>{e.position}</dd></div>}{e.resolvedAt&&<div><dt>Ended</dt><dd>{displayTime(e.resolvedAt)}</dd></div>}{e.reason&&<div><dt>Reason</dt><dd>{e.reason}</dd></div>}</dl>
     <h4>Original roster</h4><Roster members={e.roster} captain={e.teamId?e.captain:null}/>
-    {organizer&&e.status==='Waiting'&&<div className="blocking"><strong>Members blocking claim</strong>{e.blockingMembers.length?<ul>{e.blockingMembers.map(m=><li key={m.userId}>{m.name} ({m.email}) — {m.confirmed}/5 confirmed</li>)}</ul>:<p>None — eligible</p>}</div>}
+    {organizer&&e.status==='Waiting'&&<div className="blocking"><strong>Members blocking claim</strong>{e.blockingMembers.length?<ul>{e.blockingMembers.map(m=><li key={m.userId}>{m.name} ({m.email}) — {m.confirmed}/5 confirmed {m.limitReached&&'• allowance reached'} {m.conflictingEvents?.length>0&&'• schedule conflict: '+m.conflictingEvents.join(', ')}</li>)}</ul>:<p>None — eligible</p>}</div>}
     {canWithdraw&&(organizer?<form className="form compact" onSubmit={ev=>{ev.preventDefault();action.run('patch','/entries/'+e.id+'/withdraw',{reason});}}><Field label="Withdrawal reason" id={'reason-'+e.id}><input id={'reason-'+e.id} required maxLength={500} value={reason} onChange={ev=>setReason(ev.target.value)}/></Field><button className="btn btn-secondary" disabled={action.busy}>Withdraw Entry</button></form>:<button className="btn btn-secondary" disabled={action.busy} onClick={()=>action.run('patch','/entries/'+e.id+'/withdraw')}>Withdraw Entry</button>)}
   </article>;
 }

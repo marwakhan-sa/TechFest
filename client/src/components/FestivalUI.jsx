@@ -16,6 +16,7 @@ export function EventCard({event:e,children}) {
     <Link className="event-title" to={'/events/'+e.code}>{e.title}</Link>
     <div className="event-meta"><span>{e.format}</span><strong>{money(e.fee)}</strong></div>
     {e.vacancies!==undefined&&<div className="availability"><span><strong>{e.vacancies}</strong> vacancies</span><span><strong>{e.queueSize}</strong> waiting</span>{e.myStatus&&<span>Your status: <strong>{e.myStatus}</strong></span>}</div>}
+    {e.isPublished&&<div className="session-info">{e.state==='Canceled'?'Canceled':e.session?formatDate(e.session.day)+' • '+e.session.start+'–'+e.session.end+' PKT • '+e.session.venueName:'Unscheduled'}</div>}
     <div className="deadline"><span>Registration closes</span><strong>{formatTime(e.closingTime)}</strong></div>
     {children}
   </article>;

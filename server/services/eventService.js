@@ -5,7 +5,7 @@ const fields = ['title','description','format','capacity','fee','openingTime','c
 function serialize(e, clock, names = {}) {
   return { code:e.code, title:e.title, description:e.description, format:e.format, capacity:e.capacity, fee:e.fee,
     openingTime:p.minuteString(e.openingTime), closingTime:p.minuteString(e.closingTime),
-    organizerName:names[String(e.organizer?._id || e.organizer)] || e.organizer?.name || '', state:p.state(e,clock), isPublished:e.isPublished };
+    organizerName:names[String(e.organizer?._id || e.organizer)] || e.organizer?.name || '', state:p.state(e,clock), isPublished:e.isPublished, ...(e.canceledAt?{canceledAt:p.minuteString(e.canceledAt),cancelReason:e.cancelReason}:{}) };
 }
 async function checkCandidate(candidate, existing, session) {
   if (!candidate.isPublished || candidate.format !== 'Workshop') return;
@@ -33,6 +33,7 @@ async function edit(owner,code,body) {
     const e = await owned(code,owner,session);
     if (body.code !== undefined && body.code !== e.code) p.fail('Event Code is immutable.');
     if ('organizer' in body || 'isPublished' in body || 'state' in body) p.fail('Ownership and publication state cannot be edited.');
+    if(e.canceledAt)p.fail('Canceled events cannot be changed.',409);
     const previous = serialize(e,f.clock);
     const input = { code:e.code, ...Object.fromEntries(fields.map(k=>[k,body[k]===undefined?previous[k]:body[k]])) };
     const data = p.eventInput(input,f.firstDate);
@@ -42,6 +43,12 @@ async function edit(owner,code,body) {
         const b = e[key] instanceof Date ? +e[key] : e[key];
         if (a!==b) p.fail('After opening, only Title and Description may be edited.',409);
       }
+    }
+    const allocation=await require('./programService').allocation(code,session);
+    if(allocation){
+      if(data.format!==e.format)p.fail('Scheduled event format cannot change.',409);
+      const venue=await require('../models/Final').Venue.findOne({code:allocation.venueCode}).session(session);
+      if(venue.seats<require('./programService').need(data))p.fail('Capacity exceeds allocated venue seats.',409);
     }
     const candidate = {...data, organizer:e.organizer,isPublished:e.isPublished};
     await checkCandidate(candidate,e,session);
@@ -54,6 +61,8 @@ async function publication(owner,code,publish) {
   return fsvc.policyWrite(async(f,session)=>{
     fsvc.requireConfigured(f);
     const e = await owned(code,owner,session);
+    if(e.canceledAt)p.fail('Canceled events cannot reopen.',409);
+    if(!publish&&await require('./programService').allocation(code,session))p.fail('A scheduled event cannot revert to unscheduled.',409);
     if (+f.clock >= +e.openingTime) p.fail('Publication and unpublication are permitted only before Opening Time.',409);
     if (e.isPublished === publish) p.fail(publish?'Event is already published.':'Event is already a draft.',409);
     p.validateWindow(e,f.firstDate);

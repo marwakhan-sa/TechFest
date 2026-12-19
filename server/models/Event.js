@@ -9,6 +9,9 @@ const schema = new mongoose.Schema({
   openingTime: { type: Date, required: true },
   closingTime: { type: Date, required: true },
   organizer: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, immutable: true, index: true },
+  canceledAt: { type: Date, default: null },
+  canceledBy: String,
+  cancelReason: String,
   isPublished: { type: Boolean, default: false },
 }, { timestamps: true });
 schema.index({ organizer: 1, isPublished: 1, format: 1 });

@@ -1,71 +1,92 @@
 # TechFest — University Technology Festival
 
-MERN application implementing Task 1 (festival policy, accounts and event catalog) and Task 2 (participant entries, teams, invitations, waiting claims and notices). Full-stack Vercel setup is included.
+Complete MERN application for CSC336 Tasks 1, 2 and 3: accounts, festival policy, catalog, workshop/team registration, program and venues, simulated invoices/payments/refunds, attendance, three-judge evaluations, versioned results, appeals and audit history. React + Vite, Node.js + Express, MongoDB Atlas; full-stack Vercel deployment is retained.
 
 ## Run locally (PowerShell / VS Code)
 
-Requirements: Node 22+ and MongoDB Atlas (or a local replica set). Transactions require a replica set; a standalone MongoDB is not sufficient.
+Node 22+ and MongoDB Atlas (or a local replica set) are required. A standalone MongoDB does not support the transactions used by this application.
 
-1. **Keep your existing private `server/.env`.** Copy `server/.env.example` only for a new installation, and supply your Atlas URI, JWT secret and local client origin. Never commit .env files.
-2. Open a terminal at the festival root:
+**Upgrade your existing Task 2 project in place.** Back up the source and database first. Overlay the ZIP's `festival/` contents into your existing Git repository. Keep your existing `.git/`, `server/.env`, and any private local settings. Do not initialize a new repository or overwrite the production database. New collections initialize automatically; existing confirmed entries receive invoices from their original confirmation times, including entries later withdrawn.
 
-   ```powershell
-   npm ci --prefix server
-   npm ci --prefix client
-   npm run dev --prefix server
-   ```
-
-3. Open another terminal at the same root:
-
-   ```powershell
-   npm run dev --prefix client
-   ```
-
-4. Open http://localhost:5173. Your existing Task 1 database and accounts are retained. The new collections are initialized automatically.
-
-For a **new, empty database only**, configure ADMIN_* and organizer passwords in the private .env, then run `npm run seed:admin --prefix server` and `npm run seed:submission --prefix server`. Do not re-seed or reset the existing Task 1 database.
-
-## Task 2 functionality
-
-- Catalog and Event Details show capacity, occupancy, vacancies, queue size and signed-in participant status. Individual workshop entries and competition entries with an accepted roster of 2–4 are supported.
-- Participant Dashboard shows the five-entry allowance, waiting count and unread count. My Entries retains original entry ID, roster, captain, timestamps, status and history. My Teams supports forming teams, inviting by email, accepting, declining, revoking, leaving and transferring captaincy. Invitations keeps sent/received history. Notices supports persistent read state.
-- Manage Events → View Entries shows an owner's event occupancy, ordered claims, full original rosters and all blocked members; owner withdrawal requires a reason.
-- The festival clock controls registration and expiry in Pakistan time. Confirmations and waiting claims lock rosters; withdrawn and expired waiting claims unlock them. Confirmed entries continue counting after closing.
-- All registration mutations and clock advances share the same MongoDB transaction lock. Queue order is B → A → C, then submission sequence (including within a minute). Withdrawal settles open events in ascending textual event-code order without displacing confirmations. Unique database indexes additionally protect active entries and memberships.
-- Authorization and validation occur on the server. New pages are directly accessible and responsive. Notifications are stored in-app, not emailed.
-
-## Verify and prepare submission
-
-Register a dedicated participant using the website, or add TASK2_PARTICIPANT_* values to your private .env and run:
+In the repository root:
 
 ```powershell
-npm run prepare:task2 --prefix server
+npm ci --prefix server
+npm ci --prefix client
+npm run dev --prefix server
 ```
 
-The script checks there is at least one open workshop, one open competition, an administrator and two organizers, and creates/verifies the dedicated participant without overwriting existing data. Keep the festival clock where both formats are open. If your existing festival has ended, do **not** move the clock backwards; use a separate fresh database with seed data instead.
-
-See `TASK2-VERIFICATION.md` for functional tests. Automated tests execute against **only** a disposable `festival_test` database; never point TEST_MONGODB_URI to your actual festival database.
+In another terminal:
 
 ```powershell
-# Set privately to a separate replica-set database named festival_test.
-$env:TEST_MONGODB_URI = 'YOUR_TEST_DATABASE_URI'
+npm run dev --prefix client
+```
+
+Open http://localhost:5173. For a **new empty database only**, copy `server/.env.example` to `server/.env`, configure it privately, then run `npm run seed:admin --prefix server` and `npm run seed:submission --prefix server`. Never reseed the existing festival.
+
+## Task 3 navigation
+
+| Role | New destinations |
+|---|---|
+| Public | Program (day/venue filters; unscheduled/canceled records), Competition Results (competition and immutable version selection), Event Details with session |
+| Participant | My Schedule, My Statements (simulated payment by original captain/entrant), My Results & Appeals; all Task 2 views retained |
+| Organizer | Manage Events → Program & Attendance, Competition Results; View Entries shows allowance and session conflict blockers |
+| Administrator | Festival Operations → Venues, Finance, Cancellations, Appeals, Audit |
+| Judge | Judge Dashboard (identity and assignments) → View Competition, private drafts/submitted versions |
+
+Amounts are integer PKR; all festival times are Pakistan time, minute precision. No real payment or card/bank integration is included. Scores use integer arithmetic until display. Existing role permissions and prior publication/registration policies continue to apply.
+
+## Prepare assessment access and program
+
+Use the existing administrator and both organizer accounts. Create three dedicated judge accounts from **Admin Dashboard → Users → Create User**, and register a dedicated participant (or reuse the existing dedicated Task 2 participant). Share passwords only privately.
+
+Alternatively, add real values for ADMIN_*, DEMO_ORGANIZER_A_EMAIL, ORGANIZER_A_PASSWORD, DEMO_ORGANIZER_B_EMAIL, ORGANIZER_B_PASSWORD, TASK2_PARTICIPANT_* and TASK3_JUDGE_1/2/3_EMAIL/PASSWORD to your **private** `server/.env` (see example). Run:
+
+```powershell
+npm run prepare:task3 --prefix server
+```
+
+The script verifies existing credentials, creates missing dedicated participant/judges, and backfills invoices. It does not reset the clock or existing users. To additionally create a 96-seat assessment venue and allocate existing unscheduled published events into nonconflicting one-hour sessions (three selected assessment judges for every newly allocated competition), run:
+
+```powershell
+npm run prepare:task3 --prefix server -- --program
+```
+
+The optional program preparation preserves existing allocations and skips events that cannot fit; inspect its output and manually allocate any remaining event if desired. Check the program and judge assignments after running it. Do not advance the production clock to exercise irreversible workflow tests: use a separate demo/test database for those. An event with closed registration is still schedulable, but it cannot admit new entries.
+
+## Verify
+
+Use `TASK3-VERIFICATION.md` for the document-to-feature mapping and manual assessment workflow; `TASK2-VERIFICATION.md` covers earlier registration functions. API operation documentation is in `API.md`.
+
+Automated tests use only a disposable replica-set database named **festival_test**; never point it at your actual festival database.
+
+```powershell
+$env:TEST_MONGODB_URI = 'YOUR_PRIVATE_TEST_DATABASE_URI'
 npm test --prefix server
 npm run build --prefix client
+Remove-Item Env:TEST_MONGODB_URI
 ```
 
-## Deploy (existing Vercel project and private GitHub repository)
+## Deploy to the existing HTTPS site
 
-The root `vercel.json` builds the React frontend and routes /api to `api/index.js` on the same HTTPS origin. Keep the root directory as the repository root, not client or server. The API uses the existing Atlas replica set.
+Keep the existing private GitHub repository and Vercel project. The root `vercel.json` builds `client/dist` and routes `/api/*` to the Express serverless function at `api/index.js`. Use the repository root as Vercel's root directory. Preserve MONGODB_URI, JWT_SECRET, JWT_EXPIRES_IN, NODE_ENV=production and CLIENT_ORIGIN (exact HTTPS origin with no trailing slash) in Vercel environment variables. Leave VITE_API_URL unset. Verify Atlas permits the deployment to connect.
 
-1. Back up your existing project and database. Overlay this folder into the existing repository, excluding `.git`, private .env files, and node_modules.
-2. In Vercel, keep the production environment variables MONGODB_URI, JWT_SECRET, JWT_EXPIRES_IN, NODE_ENV=production and CLIENT_ORIGIN (your exact HTTPS deployment origin, no trailing slash). Keep VITE_API_URL unset for the same-origin API.
-3. Check `git status`, `git ls-files`, and `git check-ignore server/.env` before committing. Do not stage credentials, private test-access files or database exports.
-4. Commit and push to main. Verify a successful Vercel production deployment of the same commit.
-5. Test in an incognito window on the HTTPS URL. Do not advance the actual submission clock to the final closing time during testing.
-6. Privately submit the live URL, private repository URL, `git rev-parse HEAD`, and dedicated access for the administrator, both organizers and a participant. Do not put passwords in GitHub or this README.
+```powershell
+git status --short
+git check-ignore server/.env
+git ls-files | Select-String -Pattern '\.env$|private-access|assessment-access|credentials'
+git add .
+git --no-pager diff --cached --name-only
+git commit -m "Implement final festival program, finance, attendance, judging and appeals"
+git pull --rebase origin main
+git push origin main
+git rev-parse HEAD
+```
 
-If credentials were placed in an earlier commit, removing them here does not remove them from Git history. Rotate them and revoke old sessions; share only the new credentials privately.
+If a merge conflict occurs, resolve it before pushing; never force-push. Verify that no actual credentials or exports are staged. Vercel should deploy the same main commit. Check `https://YOUR-SITE/api/health` and sign in on the HTTPS site in an incognito window; also test on mobile.
 
-## Project structure
+Privately submit the HTTPS site URL, API base URL (same origin + `/api`), private GitHub repository URL, exact deployed commit ID, and dedicated access for **administrator, Organizer A, Organizer B, participant, Judge 1, Judge 2 and Judge 3**. Give your instructor repository access. Keep all passwords, tokens, connection strings and private test-access documents out of GitHub. If passwords were committed during Task 1, removing them from the latest README does not remove them from Git history: rotate those passwords and revoke old sessions.
 
-`client/` React + Vite · `server/` Express + Mongoose · `api/` Vercel serverless entry point.
+## Structure
+
+`client/` React · `server/` Express models, policies, services, routes and tests · `api/` Vercel adapter. Read `IMPLEMENTATION-REPORT.md` for earlier implementation notes and `TASK3-VERIFICATION.md` for the final upgrade.

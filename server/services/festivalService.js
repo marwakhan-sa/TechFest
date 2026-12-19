@@ -47,13 +47,15 @@ async function configure(body) {
     return publicFestival(f);
   });
 }
-async function advance(value) {
-  return policyWrite(async (f,session) => {
+async function advance(value,actor,body={}) {
+  const work=async (f,session) => {
     requireConfigured(f);
     const next = p.parseMinute(value,'Festival Clock');
     if (+next <= +f.clock) p.fail('Select a time strictly later than the current festival clock.');
     await require("./registrationService").closeCrossed(f.clock,next,session);
-    f.clock = next; await f.save({session}); return publicFestival(f);
-  });
+    const before=publicFestival(f);f.clock = next; await f.save({session});
+    await require('./finalCommon').audit(null,'Clock advanced',actor,next,before,publicFestival(f),session);return publicFestival(f);
+  };
+  return actor && (body.requestId || body.transactionId) ? require('./finalCommon').mutate(actor,'Advance clock','festival',body,work) : policyWrite(work);
 }
 module.exports = { ensureFestival, getFestival, publicFestival, policyWrite, requireConfigured, configure, advance };

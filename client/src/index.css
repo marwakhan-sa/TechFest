@@ -205,3 +205,22 @@ input[type=datetime-local],input[type=date] {min-width:0}
 @media(max-width:650px){.registration-grid{grid-template-columns:1fr}.registration-panel .btn{width:100%}}
 @media(min-width:1131px){.participant-nav .nav-menu{gap:.2rem;flex-wrap:nowrap}.participant-nav .nav-menu a,.participant-nav .nav-signout{padding:.5rem .4rem;font-size:.88rem;white-space:nowrap}}
 @media(max-width:650px){.stats-grid>.stat:last-child:nth-child(odd){grid-column:1/-1}}
+/* Final festival program and operations */
+.session-info{border-left:3px solid var(--accent);background:#f3f5fa;padding:.65rem .75rem;border-radius:4px;font-size:.9rem;color:#233554;overflow-wrap:anywhere}
+.state-canceled,.state-voided,.state-rejected,.state-absent{background:#fbe7e7;color:#9d2020}
+.state-settled,.state-verified,.state-present,.state-final,.state-accepted{background:#e3f4e9;color:#16683a}
+.state-pending,.state-outstanding{background:#fff1d6;color:#87500b}
+.final-tabs{margin:0 0 1.25rem;flex-wrap:wrap}
+.invoice,.audit-row{min-width:0;overflow-wrap:anywhere}
+.history-row{border-top:1px solid #e1e5ee;padding:.85rem 0;margin:.65rem 0}
+.history-row p{margin:.25rem 0}
+.table-scroll{overflow-x:auto;max-width:100%}
+.data-table{width:100%;border-collapse:collapse;text-align:left;min-width:520px}
+.data-table th,.data-table td{padding:.75rem;border-bottom:1px solid #e1e5ee}
+.data-table th{background:#f3f5fa;color:#344565}
+.audit-row{margin:.7rem 0}
+.audit-row summary{cursor:pointer;padding:.35rem 0}
+.audit-row pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.8rem;max-height:24rem;overflow:auto;background:#f5f6fa;padding:.75rem;border-radius:6px}
+@media(max-width:1500px){.participant-nav .nav-toggle{display:flex}.participant-nav .nav-menu{display:none;position:absolute;top:100%;left:0;right:0;background:var(--navy);padding:1rem;flex-direction:column;align-items:stretch;gap:.3rem;box-shadow:0 8px 15px #0002;max-height:calc(100dvh - 72px);overflow-y:auto}.participant-nav .nav-menu.open{display:flex}.participant-nav .nav-menu a,.participant-nav .nav-signout{padding:.65rem .8rem}}
+@media(max-width:1100px){.nav-toggle{display:flex}.nav-menu{display:none;position:absolute;top:100%;left:0;right:0;background:var(--navy);padding:1rem;flex-direction:column;align-items:stretch;max-height:calc(100dvh - 72px);overflow-y:auto}.nav-menu.open{display:flex}}
+@media(min-width:1501px){.participant-nav .nav-inner{width:min(1500px,100% - 2rem)}}

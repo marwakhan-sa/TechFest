@@ -12,7 +12,8 @@
     "seed:submission": "node scripts/seedSubmission.js",
     "reset:admin": "node scripts/resetAdmin.js",
     "test:policy": "node --test tests/policy.test.js",
-    "prepare:task2": "node scripts/prepareTask2.js"
+    "prepare:task2": "node scripts/prepareTask2.js",
+    "prepare:task3": "node scripts/prepareTask3.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.2",

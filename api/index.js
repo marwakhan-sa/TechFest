@@ -8,7 +8,9 @@ async function ready(){
     await require('../server/models/Session').init();
     await require('../server/models/Event').init();
     await require('../server/models/Registration').init();
+    await require('../server/models/Final').init();
     await require('../server/services/festivalService').ensureFestival();
+    await require('../server/services/financeService').backfill();
   })().catch(err=>{initialized=null;throw err;});
   await initialized;
 }

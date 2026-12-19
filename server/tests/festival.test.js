@@ -21,12 +21,12 @@ function make(agent,code,fields={}){return agent.post('/api/organizer/events').s
 function publish(agent,code){return agent.patch('/api/organizer/events/'+code+'/publish');}
 function edit(agent,code,body){return agent.put('/api/organizer/events/'+code).send(body);}
 function clock(value){return admin.patch('/api/admin/festival/clock').send({clock:value});}
-async function cleanup(){for(const m of Object.values(require("../models/Registration")).filter(x=>x.modelName))await m.deleteMany({});await Event.deleteMany({});await Festival.deleteMany({});await Session.deleteMany({});await User.deleteMany({});}
+async function cleanup(){for(const m of Object.values(require("../models/Final").models))await m.deleteMany({});for(const m of Object.values(require("../models/Registration")).filter(x=>x.modelName))await m.deleteMany({});await Event.deleteMany({});await Festival.deleteMany({});await Session.deleteMany({});await User.deleteMany({});}
 before(async()=>{
   await mongoose.connect(process.env.MONGODB_URI);
   if(mongoose.connection.name!=='festival_test'){await mongoose.disconnect();throw Error('Unsafe database: tests must use festival_test');}
   await Promise.all([Event.init(),Festival.init(),Session.init(),User.init()]);
-  await cleanup();await fs.ensureFestival();
+  await require("../models/Final").init();await cleanup();await fs.ensureFestival();
   const hash=await bcrypt.hash(pass,4);
   for(const [role,email,name] of [['administrator','admin@test.pk','Admin'],['organizer','a@test.pk','Organizer A'],['organizer','b@test.pk','Organizer B'],['participant','p@test.pk','Participant'],['judge','j@test.pk','Judge']])await User.create({name,email,password:hash,role,...(role==='participant'&&{academicDivision:'A',university:'University'})});
   [admin,a,b,participant,judge]=await Promise.all(['admin','a','b','p','j'].map(k=>sign(k+'@test.pk')));

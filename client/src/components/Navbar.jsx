@@ -4,10 +4,10 @@ import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 
 const LINKS = {
-  participant: [['/participant/dashboard', 'Participant Dashboard'], ['/participant/profile', 'My Profile'], ['/participant/entries','My Entries'], ['/participant/teams','My Teams'], ['/participant/invitations','Invitations'], ['/participant/notices','Notices']],
+  participant: [['/participant/dashboard', 'Participant Dashboard'], ['/participant/profile', 'My Profile'], ['/participant/entries','My Entries'], ['/participant/teams','My Teams'], ['/participant/invitations','Invitations'], ['/participant/notices','Notices'], ['/participant/schedule','My Schedule'], ['/participant/statements','My Statements'], ['/participant/results','My Results']],
   organizer: [['/organizer/dashboard', 'Organizer Dashboard'], ['/organizer/events', 'Manage Events']],
-  administrator: [['/admin/dashboard', 'Admin Dashboard'], ['/admin/users', 'Users']],
-  judge: [['/judge/dashboard', 'Judge Account']],
+  administrator: [['/admin/dashboard', 'Admin Dashboard'], ['/admin/users', 'Users'], ['/admin/operations','Festival Operations']],
+  judge: [['/judge/dashboard', 'Judge Dashboard']],
 };
 
 export default function Navbar() {
@@ -25,7 +25,7 @@ export default function Navbar() {
 
   const items = [
     ['/', 'Home'],
-    ['/events', 'Events'],
+    ['/events', 'Events'], ['/program','Program'], ['/results','Results'],
     ...(user ? LINKS[user.role] : [['/register', 'Register'], ['/signin', 'Sign In']]),
   ];
 
