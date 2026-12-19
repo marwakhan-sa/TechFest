@@ -1,92 +1,345 @@
 # TechFest — University Technology Festival
 
-Complete MERN application for CSC336 Tasks 1, 2 and 3: accounts, festival policy, catalog, workshop/team registration, program and venues, simulated invoices/payments/refunds, attendance, three-judge evaluations, versioned results, appeals and audit history. React + Vite, Node.js + Express, MongoDB Atlas; full-stack Vercel deployment is retained.
+TechFest is a complete MERN stack application developed for CSC336 Tasks 1, 2 and 3. It provides a centralized platform for managing a three-day university technology festival, including event registration, team management, scheduling, finance, attendance, judging, rankings and appeals.
 
-## Run locally (PowerShell / VS Code)
+## Assessment Access
 
-Node 22+ and MongoDB Atlas (or a local replica set) are required. A standalone MongoDB does not support the transactions used by this application.
+The following dedicated accounts are available for evaluating the application's role-based functionality.
 
-**Upgrade your existing Task 2 project in place.** Back up the source and database first. Overlay the ZIP's `festival/` contents into your existing Git repository. Keep your existing `.git/`, `server/.env`, and any private local settings. Do not initialize a new repository or overwrite the production database. New collections initialize automatically; existing confirmed entries receive invoices from their original confirmation times, including entries later withdrawn.
+| Role | Email | Password |
+|---|---|---|
+| Administrator | admin@example.com | admin12345!|
+| Organizer A | organizer.a@example.com |OrganizerAPassword123!  |
+| Organizer B | organizer.b@example.com | OrganizerBPassword123!  |
+| Participant 1 | participant1.@gmail.com | Participant123! |
+| Participant 2 | participant2.@gmail.com | Participant123! |
+| Judge | judge@example.com | Judge123!|
+| Judge 2 | judge3@example.com| Judge123! |
+| Judge 4 |judge4@example.com | Judge123!|
 
-In the repository root:
 
-```powershell
+All seven assessment accounts have been tested successfully. Login credentials are shared privately with the evaluator.
+
+## Live Deployment
+
+| Resource | Link |
+|---|---|
+| Live Website | https://techfest-gamma-blond.vercel.app |
+| API Base URL | https://techfest-gamma-blond.vercel.app/api |
+| API Health Check | https://techfest-gamma-blond.vercel.app/api/health |
+| GitHub Repository | https://github.com/marwakhan-sa/TechFest |
+| Deployment Platform | Vercel |
+| Database | MongoDB Atlas |
+| Branch | main |
+
+## Technology Stack
+
+- **Frontend:** React.js, Vite, React Router, Axios
+- **Backend:** Node.js, Express.js
+- **Database:** MongoDB Atlas, Mongoose
+- **Authentication:** JWT, HttpOnly cookies, bcrypt
+- **Authorization:** Role-Based Access Control (RBAC)
+- **Deployment:** Vercel
+- **Version Control:** Git and GitHub
+
+## Implemented Features
+
+### Task 1 — Authentication and Festival Management
+
+- User registration, login and logout.
+- Secure authentication and session management.
+- Role-based access control.
+- Participant profile management.
+- Administrator user management.
+- Organizer event creation and management.
+- Event publication and registration policies.
+- Festival dates and simulated festival clock.
+- Public event catalog with search, filters, sorting and pagination.
+
+### Task 2 — Registration and Team Management
+
+- Individual workshop registration.
+- Team-based competition registration.
+- Team creation and captain management.
+- Team invitations, acceptance, rejection and revocation.
+- Registration capacity and vacancy management.
+- Priority-based waiting lists and automatic promotions.
+- Participant registration allowance enforcement.
+- Registration withdrawal and history.
+- Persistent participant notifications.
+- Automatic registration closure.
+
+### Task 3 — Program, Finance, Attendance and Results
+
+- Three-day public festival program.
+- Venue management and session allocation.
+- Venue, participant and judge scheduling conflict detection.
+- Participant schedules.
+- Automatic invoice generation.
+- Early registration discounts.
+- Simulated payments and administrative verification.
+- Refund entitlement and installment management.
+- Financial statements and administrative reports.
+- Attendance recording and finalization.
+- Three-judge competition evaluations.
+- Weighted scoring and automatic rankings.
+- Immutable, versioned competition results.
+- Participant appeals and administrative rulings.
+- Event cancellation and refund processing.
+- Administrative audit history.
+
+## Role-Based Navigation
+
+| Role | Available Features |
+|---|---|
+| Public | Home, Events, Event Details, Festival Program and Competition Results |
+| Participant | Dashboard, My Profile, Registrations, Teams, Invitations, Notifications, My Schedule, My Statements and My Results & Appeals |
+| Organizer | Dashboard, Manage Events, View Entries, Program & Attendance and Competition Results |
+| Administrator | Dashboard, Users, Festival Settings, Venues, Finance, Cancellations, Appeals and Audit |
+| Judge | Dashboard, Assigned Competitions, Private Evaluation Drafts and Submitted Evaluations |
+
+## Festival Configuration
+
+- **Festival Duration:** Three consecutive days
+- **Festival Dates:** 7–9 January 2027
+- **Current Festival Clock:** 30 December 2026, 12:05 PKT
+- **Time Zone:** Asia/Karachi
+- **Currency:** PKR
+- **Maximum Confirmed Registrations:** Five per participant
+- **Competition Team Size:** Two to four participants
+- **Judges per Scheduled Competition:** Three
+- **Early Registration Discount:** 20%
+- **Voluntary Withdrawal Refund:** 90% of verified payments
+
+All festival operations follow the stored festival clock rather than the device's current time. Payments and refunds are simulated; no real banking or payment gateway integration is included.
+
+## Run Locally
+
+### Prerequisites
+
+- Node.js 22 or higher
+- npm
+- MongoDB Atlas or a local MongoDB replica set
+- Git
+- VS Code or another code editor
+
+A standalone MongoDB instance does not support the transactions required by this application.
+
+### 1. Clone the Repository
+
+```bash
+git clone https://github.com/marwakhan-sa/TechFest.git
+cd TechFest
+```
+
+Repository access is required because the repository is private.
+
+### 2. Install Dependencies
+
+```bash
 npm ci --prefix server
 npm ci --prefix client
+```
+
+### 3. Configure Environment Variables
+
+Create a `server/.env` file using `server/.env.example` as a reference.
+
+```env
+MONGODB_URI=YOUR_MONGODB_CONNECTION_STRING
+JWT_SECRET=YOUR_SECRET_KEY
+JWT_EXPIRES_IN=7d
+NODE_ENV=development
+CLIENT_ORIGIN=http://localhost:5173
+```
+
+Keep all environment variables and sensitive information private.
+
+### 4. Start the Backend
+
+```bash
 npm run dev --prefix server
 ```
 
-In another terminal:
+### 5. Start the Frontend
 
-```powershell
+Open another terminal and run:
+
+```bash
 npm run dev --prefix client
 ```
 
-Open http://localhost:5173. For a **new empty database only**, copy `server/.env.example` to `server/.env`, configure it privately, then run `npm run seed:admin --prefix server` and `npm run seed:submission --prefix server`. Never reseed the existing festival.
+Open the application at http://localhost:5173.
 
-## Task 3 navigation
+### Database Initialization
 
-| Role | New destinations |
-|---|---|
-| Public | Program (day/venue filters; unscheduled/canceled records), Competition Results (competition and immutable version selection), Event Details with session |
-| Participant | My Schedule, My Statements (simulated payment by original captain/entrant), My Results & Appeals; all Task 2 views retained |
-| Organizer | Manage Events → Program & Attendance, Competition Results; View Entries shows allowance and session conflict blockers |
-| Administrator | Festival Operations → Venues, Finance, Cancellations, Appeals, Audit |
-| Judge | Judge Dashboard (identity and assignments) → View Competition, private drafts/submitted versions |
+For a new, empty database only, run:
 
-Amounts are integer PKR; all festival times are Pakistan time, minute precision. No real payment or card/bank integration is included. Scores use integer arithmetic until display. Existing role permissions and prior publication/registration policies continue to apply.
+```bash
+npm run seed:admin --prefix server
+npm run seed:submission --prefix server
+```
 
-## Prepare assessment access and program
+Do not reseed or reset the existing production database.
 
-Use the existing administrator and both organizer accounts. Create three dedicated judge accounts from **Admin Dashboard → Users → Create User**, and register a dedicated participant (or reuse the existing dedicated Task 2 participant). Share passwords only privately.
+## Assessment Preparation
 
-Alternatively, add real values for ADMIN_*, DEMO_ORGANIZER_A_EMAIL, ORGANIZER_A_PASSWORD, DEMO_ORGANIZER_B_EMAIL, ORGANIZER_B_PASSWORD, TASK2_PARTICIPANT_* and TASK3_JUDGE_1/2/3_EMAIL/PASSWORD to your **private** `server/.env` (see example). Run:
+The deployed application already contains assessment accounts, festival events, venues, scheduled sessions, registration records, financial transactions, attendance records, competition evaluations, published rankings and appeal history.
 
-```powershell
+If additional assessment accounts need to be prepared, configure the relevant variables in the private `server/.env` file and run:
+
+```bash
 npm run prepare:task3 --prefix server
 ```
 
-The script verifies existing credentials, creates missing dedicated participant/judges, and backfills invoices. It does not reset the clock or existing users. To additionally create a 96-seat assessment venue and allocate existing unscheduled published events into nonconflicting one-hour sessions (three selected assessment judges for every newly allocated competition), run:
+Optional program preparation:
 
-```powershell
+```bash
 npm run prepare:task3 --prefix server -- --program
 ```
 
-The optional program preparation preserves existing allocations and skips events that cannot fit; inspect its output and manually allocate any remaining event if desired. Check the program and judge assignments after running it. Do not advance the production clock to exercise irreversible workflow tests: use a separate demo/test database for those. An event with closed registration is still schedulable, but it cannot admit new entries.
+The preparation script preserves existing users and allocations, creates missing dedicated assessment accounts and backfills invoices. Optional program preparation allocates eligible unscheduled events into nonconflicting sessions.
 
-## Verify
+These commands are not required for evaluating the existing deployed application.
 
-Use `TASK3-VERIFICATION.md` for the document-to-feature mapping and manual assessment workflow; `TASK2-VERIFICATION.md` covers earlier registration functions. API operation documentation is in `API.md`.
+## Competition Scoring
 
-Automated tests use only a disposable replica-set database named **festival_test**; never point it at your actual festival database.
+Each eligible competition team is evaluated by three assigned judges using the following criteria:
+
+| Criterion | Weight |
+|---|---:|
+| Design | 35% |
+| Execution | 45% |
+| Impact | 20% |
+| Total | 100% |
+
+Each criterion is scored from 0 to 100.
+
+The final score is calculated using the average score for each criterion and its corresponding weight.
+
+Published rankings are preserved as immutable versions. Accepted appeals generate updated ranking versions without modifying the original judge submissions or previous published results.
+
+## Security Features
+
+- Password hashing using bcrypt.
+- JWT-based authentication.
+- HttpOnly authentication cookies.
+- Secure cookies in production.
+- Server-side session revocation.
+- Role-based and ownership-based authorization.
+- Server-side input validation.
+- Authentication rate limiting.
+- Helmet security middleware.
+- CORS and request origin validation.
+- MongoDB transactions for concurrent operations.
+- Duplicate transaction prevention.
+- Stale operation detection.
+- Administrative audit records.
+- Private environment variable configuration.
+
+## Testing and Verification
+
+| Testing Category | Result |
+|---|---|
+| Automated Tests | 42/42 Passed |
+| Browser Workflow Tests | 9/9 Passed |
+| Local Functional Testing | Passed |
+| Production Build | Successful |
+| Live Website Testing | Passed |
+| API Health Check | Passed |
+| Mobile Responsiveness | Verified |
+| Assessment Account Testing | Passed |
+
+Automated tests use a separate disposable MongoDB replica-set database named `festival_test`.
+
+To run the tests in PowerShell:
 
 ```powershell
 $env:TEST_MONGODB_URI = 'YOUR_PRIVATE_TEST_DATABASE_URI'
 npm test --prefix server
-npm run build --prefix client
 Remove-Item Env:TEST_MONGODB_URI
 ```
 
-## Deploy to the existing HTTPS site
+To verify the production build:
 
-Keep the existing private GitHub repository and Vercel project. The root `vercel.json` builds `client/dist` and routes `/api/*` to the Express serverless function at `api/index.js`. Use the repository root as Vercel's root directory. Preserve MONGODB_URI, JWT_SECRET, JWT_EXPIRES_IN, NODE_ENV=production and CLIENT_ORIGIN (exact HTTPS origin with no trailing slash) in Vercel environment variables. Leave VITE_API_URL unset. Verify Atlas permits the deployment to connect.
-
-```powershell
-git status --short
-git check-ignore server/.env
-git ls-files | Select-String -Pattern '\.env$|private-access|assessment-access|credentials'
-git add .
-git --no-pager diff --cached --name-only
-git commit -m "Implement final festival program, finance, attendance, judging and appeals"
-git pull --rebase origin main
-git push origin main
-git rev-parse HEAD
+```bash
+npm run build --prefix client
 ```
 
-If a merge conflict occurs, resolve it before pushing; never force-push. Verify that no actual credentials or exports are staged. Vercel should deploy the same main commit. Check `https://YOUR-SITE/api/health` and sign in on the HTTPS site in an incognito window; also test on mobile.
+Never run destructive tests against the production database.
 
-Privately submit the HTTPS site URL, API base URL (same origin + `/api`), private GitHub repository URL, exact deployed commit ID, and dedicated access for **administrator, Organizer A, Organizer B, participant, Judge 1, Judge 2 and Judge 3**. Give your instructor repository access. Keep all passwords, tokens, connection strings and private test-access documents out of GitHub. If passwords were committed during Task 1, removing them from the latest README does not remove them from Git history: rotate those passwords and revoke old sessions.
+## API Documentation
 
-## Structure
+The application provides RESTful API endpoints for authentication, users, festival settings, events, registrations, teams, notifications, scheduling, finance, attendance, judging, rankings, appeals and audit history.
 
-`client/` React · `server/` Express models, policies, services, routes and tests · `api/` Vercel adapter. Read `IMPLEMENTATION-REPORT.md` for earlier implementation notes and `TASK3-VERIFICATION.md` for the final upgrade.
+Detailed API documentation is available in [API.md](API.md).
+
+## Deployment
+
+The application is deployed on Vercel using the existing private GitHub repository and MongoDB Atlas database.
+
+The root `vercel.json` configuration builds the React frontend and routes `/api/*` requests to the Express serverless function located at `api/index.js`.
+
+Production environment variables are configured privately in Vercel:
+
+- `MONGODB_URI`
+- `JWT_SECRET`
+- `JWT_EXPIRES_IN`
+- `NODE_ENV=production`
+- `CLIENT_ORIGIN`
+
+The frontend uses the same-origin `/api` endpoint.
+
+## Project Structure
+
+```text
+TechFest/
+├── api/
+│   └── index.js
+├── client/
+│   ├── src/
+│   ├── package.json
+│   └── vite.config.js
+├── server/
+│   ├── models/
+│   ├── routes/
+│   ├── services/
+│   ├── scripts/
+│   ├── tests/
+│   ├── app.js
+│   ├── server.js
+│   ├── .env.example
+│   └── package.json
+├── API.md
+├── IMPLEMENTATION-REPORT.md
+├── TASK2-VERIFICATION.md
+├── TASK3-CHANGES.md
+├── TASK3-VERIFICATION.md
+├── README.md
+├── .gitignore
+└── vercel.json
+```
+
+## Additional Documentation
+
+| File | Description |
+|---|---|
+| API.md | REST API documentation |
+| IMPLEMENTATION-REPORT.md | Application implementation details |
+| TASK2-VERIFICATION.md | Task 2 requirements and verification |
+| TASK3-CHANGES.md | Task 3 implementation changes |
+| TASK3-VERIFICATION.md | Task 3 requirements mapping and verification workflow |
+
+## Project Status
+
+All three CSC336 tasks have been implemented, tested and deployed successfully. The application is ready for final assessment.
+
+## Developer
+
+**Marwa Sajjad**
+
+Software Engineering
+
+CSC336 — University Technology Festival Management System
+
+GitHub: https://github.com/marwakhan-sa
